@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Dice Board Game demo app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#E6ECF5;background:#0B1220}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+@keyframes rollA{0%{transform:rotate(-24deg) scale(0.82)}60%{transform:rotate(12deg) scale(1.1)}100%{transform:rotate(0deg) scale(1)}}
+@keyframes rollB{0%{transform:rotate(24deg) scale(0.82)}60%{transform:rotate(-12deg) scale(1.1)}100%{transform:rotate(0deg) scale(1)}}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#0B1220">
+
+  <!-- SIDEBAR -->
+  <div style="flex:0 0 288px;max-width:100%;box-sizing:border-box;background:#0F1729;border-right:1px solid #243251;padding:24px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:18px;font-weight:700;letter-spacing:-0.2px">Smart Dice Board Game</div>
+      <div style="font-size:13px;color:#93A3BC">RL demo · Streamlit app (mockup)</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;font-weight:600;color:#93A3BC;text-transform:uppercase;letter-spacing:0.6px">Board</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{ boardChips }}" as="b" hint-placeholder-count="3">
+          <button onClick="{{ b.pick }}" style="{{ b.style }}">{{ b.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;font-weight:600;color:#93A3BC;text-transform:uppercase;letter-spacing:0.6px">Algorithm</div>
+      <div style="font-size:12px;color:#93A3BC">Tabular baselines</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{ tabularChips }}" as="a" hint-placeholder-count="2">
+          <button onClick="{{ a.pick }}" style="{{ a.style }}">{{ a.label }}</button>
+        </sc-for>
+      </div>
+      <div style="font-size:12px;color:#93A3BC;margin-top:4px">Deep RL (Stable-Baselines3)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{ drlChips }}" as="a" hint-placeholder-count="3">
+          <button onClick="{{ a.pick }}" style="{{ a.style }}">{{ a.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;font-weight:600;color:#93A3BC;text-transform:uppercase;letter-spacing:0.6px">Settings</div>
+      <div style="border:1px solid #243251;border-radius:10px;overflow:hidden">
+        <sc-for list="{{ hyper }}" as="h" hint-placeholder-count="5">
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 12px;font-size:13px;border-bottom:1px solid #1C2840">
+            <span style="color:#93A3BC">{{ h.k }}</span>
+            <span style="font-weight:600">{{ h.v }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;font-size:12px;line-height:1.5;color:#93A3BC;border-top:1px solid #243251;padding-top:14px">
+      Mockup only. Every number on this page is illustrative dummy data. The real app will run the project's Python code.
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:20px">
+
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:26px;font-weight:700;letter-spacing:-0.4px">{{ pageTitle }}</div>
+        <div style="font-size:14px;color:#93A3BC">{{ pageSub }}</div>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:#F5D58A;background:#3A2C0B;border:1px solid #6B5316;border-radius:999px;padding:6px 12px">Dummy data</div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #2B3A5C">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+        <button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+      </sc-for>
+    </div>
+
+    <!-- DICE STRIP -->
+    <sc-if value="{{ showPlay }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;background:#121B2E;border:1px solid #243251;border-radius:14px;padding:18px 22px">
+        <div style="flex:0 0 auto;width:112px;height:112px;display:flex;align-items:center;justify-content:center">
+          <sc-if value="{{ hasDice }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ bigDiceStyle }}">
+              <sc-for list="{{ bigPips }}" as="pp" hint-placeholder-count="9">
+                <span style="{{ pp.style }}"></span>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ noDice }}" hint-placeholder-val="{{ true }}">
+            <div style="width:96px;height:96px;box-sizing:border-box;border:3px dashed #4B5E85;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#93A3BC">?</div>
+          </sc-if>
+        </div>
+        <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:12px;font-weight:600;color:#93A3BC;text-transform:uppercase;letter-spacing:0.6px">{{ diceWho }}</div>
+          <div style="font-size:22px;font-weight:700;letter-spacing:-0.3px">{{ diceHeadline }}</div>
+          <div style="font-size:14px;color:#A9B7CC">{{ diceLine }}</div>
+        </div>
+        <div style="flex:0 1 auto;display:flex;flex-direction:column;gap:6px;min-width:0">
+          <div style="font-size:12px;color:#93A3BC">Recent rolls</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;min-height:40px">
+            <sc-for list="{{ diceHist }}" as="h" hint-placeholder-count="3">
+              <div style="{{ h.style }}">
+                <sc-for list="{{ h.pips }}" as="pp" hint-placeholder-count="9">
+                  <span style="{{ pp.style }}"></span>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- BOARD + PLAY -->
+    <sc-if value="{{ showBoardArea }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+
+        <div style="flex:1 1 440px;min-width:0;background:#121B2E;border:1px solid #243251;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px">
+          <div style="position:relative">
+            <div style="{{ gridStyle }}">
+              <sc-for list="{{ cells }}" as="c" hint-placeholder-count="30">
+                <div style="aspect-ratio:1 / 1;padding:2px;box-sizing:border-box;min-width:0">
+                  <div style="{{ c.style }}">
+                    <span style="font-size:12px;font-weight:600">{{ c.n }}</span>
+                    <span style="font-size:10px;font-weight:700;white-space:nowrap">{{ c.badge }}</span>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <sc-for list="{{ ladderDraws }}" as="l" hint-placeholder-count="3">
+              <svg viewBox="{{ l.vb }}" style="{{ l.svgStyle }}" aria-hidden="true">
+                <path d="{{ l.rungs }}" fill="none" stroke="{{ l.color }}" stroke-width="{{ l.rsw }}" stroke-linecap="round" opacity="0.85"/>
+                <path d="{{ l.rails }}" fill="none" stroke="{{ l.color }}" stroke-width="{{ l.sw }}" stroke-linecap="round"/>
+                <circle cx="{{ l.ax }}" cy="{{ l.ay }}" r="0.21" fill="{{ l.color }}" stroke="#0B1220" stroke-width="0.04"/>
+                <text x="{{ l.ax }}" y="{{ l.ay }}" dy="0.07" font-size="0.2" font-weight="700" text-anchor="middle" fill="#0B1220">{{ l.label }}</text>
+                <circle cx="{{ l.bx }}" cy="{{ l.by }}" r="0.21" fill="#0B1220" stroke="{{ l.color }}" stroke-width="0.055"/>
+                <text x="{{ l.bx }}" y="{{ l.by }}" dy="0.07" font-size="0.2" font-weight="700" text-anchor="middle" fill="{{ l.color }}">{{ l.label }}</text>
+              </svg>
+            </sc-for>
+            <sc-for list="{{ snakeDraws }}" as="n" hint-placeholder-count="3">
+              <svg viewBox="{{ n.vb }}" style="{{ n.svgStyle }}" aria-hidden="true">
+                <path d="{{ n.body }}" fill="none" stroke="{{ n.color }}" stroke-width="{{ n.sw }}" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="{{ n.body }}" fill="none" stroke="#0B1220" stroke-width="0.04" stroke-linecap="round" stroke-dasharray="0.01 0.15" opacity="0.45"/>
+                <path d="{{ n.tongue }}" fill="none" stroke="{{ n.color }}" stroke-width="0.04" stroke-linecap="round"/>
+                <circle cx="{{ n.hx }}" cy="{{ n.hy }}" r="0.21" fill="{{ n.color }}" stroke="#0B1220" stroke-width="0.04"/>
+                <text x="{{ n.hx }}" y="{{ n.hy }}" dy="0.07" font-size="0.2" font-weight="700" text-anchor="middle" fill="#0B1220">{{ n.label }}</text>
+                <circle cx="{{ n.tx }}" cy="{{ n.ty }}" r="0.21" fill="#0B1220" stroke="{{ n.color }}" stroke-width="0.055"/>
+                <text x="{{ n.tx }}" y="{{ n.ty }}" dy="0.07" font-size="0.2" font-weight="700" text-anchor="middle" fill="{{ n.color }}">{{ n.label }}</text>
+              </svg>
+            </sc-for>
+            <div style="{{ pawnBox }}">
+              <svg viewBox="0 0 40 56" style="width:62%;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,0.7));overflow:visible" aria-label="Player pawn">
+                <circle cx="20" cy="12" r="8.5" fill="#FFD166" stroke="#0B1220" stroke-width="2"/>
+                <rect x="9" y="21" width="22" height="5" rx="2.5" fill="#FFD166" stroke="#0B1220" stroke-width="2"/>
+                <path d="M14 26 C14 34 11 40 8 46 L32 46 C29 40 26 34 26 26 Z" fill="#FFD166" stroke="#0B1220" stroke-width="2" stroke-linejoin="round"/>
+                <rect x="4" y="46" width="32" height="7" rx="3.5" fill="#F5B93A" stroke="#0B1220" stroke-width="2"/>
+                <ellipse cx="17" cy="10" rx="2.5" ry="3" fill="#FFF1C9" opacity="0.8"/>
+              </svg>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:12px;font-weight:600;color:#93A3BC;text-transform:uppercase;letter-spacing:0.6px">Snakes and ladders: tap one to highlight it</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ connList }}" as="k" hint-placeholder-count="7">
+                <button onClick="{{ k.pick }}" style="{{ k.style }}"><span style="{{ k.dot }}"></span>{{ k.text }}</button>
+              </sc-for>
+            </div>
+            <div style="font-size:12px;line-height:1.5;color:#93A3BC">Filled dot = start square · ring = end square · ladders (square dot) climb up · snakes (round dot, with a tongue) slide down to the tail.</div>
+          </div>
+        </div>
+
+        <!-- right column: board facts -->
+        <sc-if value="{{ showInfo }}" hint-placeholder-val="{{ true }}">
+          <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#121B2E;border:1px solid #243251;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px">
+              <div style="font-size:15px;font-weight:700">Board facts</div>
+              <sc-for list="{{ facts }}" as="f" hint-placeholder-count="5">
+                <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;padding-bottom:10px;border-bottom:1px solid #1C2840">
+                  <span style="color:#93A3BC">{{ f.k }}</span>
+                  <span style="font-weight:600;text-align:right">{{ f.v }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="background:#12263F;border:1px solid #24476B;border-radius:14px;padding:16px;font-size:13px;line-height:1.55;color:#BAE6FD">
+              Use the tabs above: watch a random player, train an agent, then replay the learned policy and compare algorithms. The agent only sees its square and the reward; the BFS path is shown only as a reference.
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- right column: play -->
+        <sc-if value="{{ showPlay }}" hint-placeholder-val="{{ true }}">
+          <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:14px">
+
+            <div style="background:#121B2E;border:1px solid #243251;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px">
+              <div style="font-size:15px;font-weight:700">{{ playTitle }}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button onClick="{{ doStep }}" disabled="{{ stepOff }}" style="{{ stepStyle }}">Step</button>
+                <button onClick="{{ doPlay }}" disabled="{{ finished }}" style="{{ playStyle }}">{{ playLabel }}</button>
+                <button onClick="{{ doReset }}" style="background:#121B2E;color:#E6ECF5;border:1px solid #34456B;border-radius:8px;padding:10px 16px;font-weight:600;font-size:14px;min-height:44px">Reset</button>
+              </div>
+              <div style="{{ statusStyle }}">{{ status }}</div>
+              <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px">
+                <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="6">
+                  <div style="border:1px solid #243251;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px">
+                    <span style="font-size:11px;color:#93A3BC;text-transform:uppercase;letter-spacing:0.5px">{{ t.label }}</span>
+                    <span style="font-size:18px;font-weight:700">{{ t.value }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="background:#121B2E;border:1px solid #243251;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+                <span style="font-size:15px;font-weight:700">{{ qTitle }}</span>
+                <span style="font-size:12px;color:#93A3BC">{{ qSquare }}</span>
+              </div>
+              <sc-for list="{{ bars }}" as="q" hint-placeholder-count="6">
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+                  <span style="flex:0 0 52px;color:#A9B7CC">Dice {{ q.d }}</span>
+                  <div style="flex:1;height:12px;background:#1C2840;border-radius:6px;overflow:hidden"><div style="{{ q.bar }}"></div></div>
+                  <span style="flex:0 0 52px;text-align:right;font-weight:600">{{ q.text }}</span>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="background:#121B2E;border:1px solid #243251;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px">
+              <div style="font-size:15px;font-weight:700">Move log</div>
+              <div style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column">
+                <sc-for list="{{ log }}" as="l" hint-placeholder-count="3">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #1C2840;font-size:13px">
+                    <span style="flex:0 0 28px;color:#93A3BC">#{{ l.i }}</span>
+                    <span style="flex:0 0 64px">Dice {{ l.dice }}</span>
+                    <span style="flex:0 0 70px">{{ l.from }} → {{ l.to }}</span>
+                    <span style="{{ l.evStyle }}">{{ l.ev }}</span>
+                    <span style="margin-left:auto;font-weight:600">{{ l.reward }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- TRAINING CONTROLS -->
+    <sc-if value="{{ showTraining }}" hint-placeholder-val="{{ false }}">
+      <div style="background:#121B2E;border:1px solid #243251;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+          <button onClick="{{ doTrain }}" disabled="{{ trainingNow }}" style="{{ trainStyle }}">{{ trainLabel }}</button>
+          <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px">
+            <div style="height:12px;background:#1C2840;border-radius:6px;overflow:hidden"><div style="{{ progressStyle }}"></div></div>
+            <div style="font-size:13px;color:#A9B7CC">{{ trainStatus }}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:10px">
+          <sc-for list="{{ trainTiles }}" as="t" hint-placeholder-count="4">
+            <div style="border:1px solid #243251;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:11px;color:#93A3BC;text-transform:uppercase;letter-spacing:0.5px">{{ t.label }}</span>
+              <span style="font-size:18px;font-weight:700">{{ t.value }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- CHARTS (training + compare) -->
+    <sc-if value="{{ showCharts }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:16px">
+        <sc-for list="{{ charts }}" as="ch" hint-placeholder-count="3">
+          <div style="background:#121B2E;border:1px solid #243251;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0">
+            <div style="font-size:14px;font-weight:700">{{ ch.title }}</div>
+            <div style="position:relative;width:100%;aspect-ratio:400 / 190">
+              <svg viewBox="0 0 400 190" style="position:absolute;left:0;top:0;width:100%;height:100%" aria-hidden="true">
+                <line x1="36" y1="16" x2="392" y2="16" stroke="#1C2840" stroke-width="1"/>
+                <line x1="36" y1="64" x2="392" y2="64" stroke="#1C2840" stroke-width="1"/>
+                <line x1="36" y1="112" x2="392" y2="112" stroke="#1C2840" stroke-width="1"/>
+                <line x1="36" y1="160" x2="392" y2="160" stroke="#3B4C73" stroke-width="1"/>
+                <line x1="36" y1="16" x2="36" y2="160" stroke="#3B4C73" stroke-width="1"/>
+                <text x="32" y="20" font-size="10" text-anchor="end" fill="#93A3BC">{{ ch.yMax }}</text>
+                <text x="32" y="163" font-size="10" text-anchor="end" fill="#93A3BC">{{ ch.yMin }}</text>
+                <text x="36" y="178" font-size="10" fill="#93A3BC">0%</text>
+                <text x="392" y="178" font-size="10" text-anchor="end" fill="#93A3BC">100% of training</text>
+              </svg>
+              <sc-for list="{{ ch.series }}" as="s" hint-placeholder-count="1">
+                <svg viewBox="0 0 400 190" style="position:absolute;left:0;top:0;width:100%;height:100%" aria-hidden="true"><polyline points="{{ s.pts }}" fill="none" stroke="{{ s.color }}" stroke-width="2" stroke-dasharray="{{ s.dash }}" stroke-linejoin="round"/></svg>
+              </sc-for>
+              <svg viewBox="0 0 400 190" style="position:absolute;left:0;top:0;width:100%;height:100%" aria-hidden="true">
+                <line x1="36" y1="{{ ch.optY }}" x2="392" y2="{{ ch.optY }}" stroke="#8A9BB5" stroke-width="1" stroke-dasharray="4 4"/>
+                <text x="390" y="{{ ch.optTextY }}" font-size="9" text-anchor="end" fill="#93A3BC">{{ ch.optLabel }}</text>
+                <line x1="{{ ch.cx }}" y1="16" x2="{{ ch.cx }}" y2="160" stroke="#E6ECF5" stroke-width="1" opacity="0.35"/>
+              </svg>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- COMPARE: legend + table -->
+    <sc-if value="{{ showCompare }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-wrap:wrap;gap:18px;background:#121B2E;border:1px solid #243251;border-radius:14px;padding:14px 18px">
+          <sc-for list="{{ legend }}" as="g" hint-placeholder-count="5">
+            <span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600">
+              <span style="{{ g.swatch }}"></span>{{ g.label }}
+            </span>
+          </sc-for>
+        </div>
+        <div style="background:#121B2E;border:1px solid #243251;border-radius:14px;padding:6px 18px;overflow-x:auto">
+          <div style="min-width:640px">
+            <div style="display:flex;gap:12px;padding:12px 0;font-size:12px;font-weight:600;color:#93A3BC;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #2B3A5C">
+              <span style="flex:1.4">Algorithm</span><span style="flex:1">Success</span><span style="flex:1">Avg moves</span><span style="flex:1">Gap vs BFS</span><span style="flex:1.4">Converged at</span><span style="flex:1">Time / run</span>
+            </div>
+            <sc-for list="{{ tableRows }}" as="r" hint-placeholder-count="5">
+              <div style="display:flex;gap:12px;padding:12px 0;font-size:14px;border-bottom:1px solid #1C2840">
+                <span style="flex:1.4;font-weight:600">{{ r.name }}</span><span style="flex:1">{{ r.succ }}</span><span style="flex:1">{{ r.moves }}</span><span style="flex:1">{{ r.gap }}</span><span style="flex:1.4">{{ r.conv }}</span><span style="flex:1">{{ r.time }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'board', board: 1, algo: 'qlearning', step: 0, playing: false, progress: 0.4, training: false, focus: null, landed: false, busy: false };
+    this.playTimer = null;
+    this.trainTimer = null;
+  }
+
+  componentWillUnmount() {
+    if (this.playTimer) clearInterval(this.playTimer);
+    if (this.trainTimer) clearInterval(this.trainTimer);
+  }
+
+  /* ---------- dummy data ---------- */
+  boardData() {
+    return {
+      1: { n: 30, cols: 6, max: 15, opt: 3, optReward: 140, rm: 11.4, rr: 34, r0: 0.63, ep: 2000, ts: 30000, snakes: { 14: 4, 22: 9, 28: 11 }, ladders: { 3: 12, 8: 19, 17: 26 }, optDice: [2, 5, 4], randDice: [4, 6, 3, 4, 6, 6, 3, 6, 4] },
+      2: { n: 50, cols: 10, max: 25, opt: 4, optReward: 139, rm: 17.1, rr: 39.6, r0: 0.78, ep: 5000, ts: 100000, snakes: { 17: 6, 25: 12, 34: 10, 41: 22, 47: 27 }, ladders: { 4: 14, 9: 31, 20: 38, 28: 44, 36: 46 }, optDice: [2, 6, 5, 4], seed: 7 },
+      3: { n: 100, cols: 10, max: 50, opt: 4, optReward: 139, rm: 34.4, rr: 10.5, r0: 0.70, ep: 20000, ts: 300000, snakes: { 26: 10, 47: 25, 62: 19, 64: 36, 87: 24, 93: 73, 95: 75, 99: 78 }, ladders: { 2: 23, 6: 45, 20: 59, 30: 51, 52: 72, 57: 96, 71: 92, 80: 98 }, optDice: [5, 6, 6, 4], seed: 3 }
+    };
+  }
+  names() { return { qlearning: 'Q-Learning', sarsa: 'SARSA', dqn: 'DQN', ppo: 'PPO', a2c: 'A2C' }; }
+  look() {
+    return {
+      qlearning: { color: '#38BDF8', dash: '0' },
+      sarsa: { color: '#FBBF24', dash: '6 3' },
+      dqn: { color: '#34D399', dash: '0' },
+      ppo: { color: '#C4B5FD', dash: '2 3' },
+      a2c: { color: '#FB7185', dash: '8 3 2 3' }
+    };
+  }
+  tableData() {
+    return {
+      1: { qlearning: { succ: 100, moves: 3, conv: 10, time: '0.3 s' }, sarsa: { succ: 100, moves: 3, conv: 10, time: '0.3 s' }, dqn: { succ: 100, moves: 3, conv: 156, time: '23 s' }, ppo: { succ: 100, moves: 3, conv: 118, time: '29 s' }, a2c: { succ: 100, moves: 3, conv: 56, time: '26 s' } },
+      2: { qlearning: { succ: 100, moves: 4, conv: 380, time: '1.2 s' }, sarsa: { succ: 99, moves: 4.1, conv: 460, time: '1.3 s' }, dqn: { succ: 97, moves: 4.3, conv: 1900, time: '78 s' }, ppo: { succ: 96, moves: 4.5, conv: 2400, time: '95 s' }, a2c: { succ: 94, moves: 4.8, conv: 3100, time: '88 s' } },
+      3: { qlearning: { succ: 98, moves: 4.4, conv: 7200, time: '9 s' }, sarsa: { succ: 95, moves: 5, conv: 9100, time: '10 s' }, dqn: { succ: 90, moves: 5.9, conv: 15200, time: '260 s' }, ppo: { succ: 86, moves: 6.8, conv: null, time: '310 s' }, a2c: { succ: 81, moves: 7.9, conv: null, time: '290 s' } }
+    };
+  }
+
+  /* ---------- game simulation (same rules as the spec) ---------- */
+  simulate(id, dice) {
+    const b = this.boardData()[id];
+    const out = [];
+    let s = 1, cum = 0;
+    for (let i = 0; i < dice.length && i < b.max; i++) {
+      const d = dice[i];
+      const t = s + d;
+      let to = s, ev, r;
+      if (t > b.n) { ev = 'invalid'; r = -10; }
+      else {
+        to = b.snakes[t] !== undefined ? b.snakes[t] : (b.ladders[t] !== undefined ? b.ladders[t] : t);
+        if (to === b.n) { ev = 'goal'; r = 100; }
+        else if (b.ladders[t] !== undefined) { ev = 'ladder'; r = 20; }
+        else if (b.snakes[t] !== undefined) { ev = 'snake'; r = -20; }
+        else { ev = 'normal'; r = -1; }
+      }
+      cum += r;
+      out.push({ dice: d, from: s, to: to, event: ev, reward: r, cum: cum, land: t, jump: (t <= b.n && (b.snakes[t] !== undefined || b.ladders[t] !== undefined)) });
+      s = to;
+      if (to === b.n) break;
+    }
+    return out;
+  }
+  randomDice(id) {
+    const b = this.boardData()[id];
+    if (b.randDice) return b.randDice;
+    let x = b.seed * 7919 + 13;
+    const o = [];
+    for (let i = 0; i < b.max; i++) { x = (x * 16807) % 2147483647; o.push(1 + (x % 6)); }
+    return o;
+  }
+  sequence(tab, id) {
+    const b = this.boardData()[id];
+    return tab === 'after' ? this.simulate(id, b.optDice) : this.simulate(id, this.randomDice(id));
+  }
+
+  /* ---------- dummy learning curves ---------- */
+  curveVal(kind, algo, id, x) {
+    const b = this.boardData()[id];
+    const T = this.tableData()[id][algo];
+    const cfrac = T.conv === null ? 1.05 : Math.max(0.03, Math.min(T.conv / b.ep, 0.9));
+    const c = cfrac * 0.9, w = Math.max(cfrac * 0.2, 0.025);
+    const sg = (v) => 1 / (1 + Math.exp(-(v - c) / w));
+    const s0 = sg(0), s1 = sg(1);
+    const s = (sg(x) - s0) / (s1 - s0);
+    const phase = { qlearning: 1, sarsa: 2, dqn: 3, ppo: 4, a2c: 5 }[algo];
+    const wobble = Math.sin(x * 47 + phase) * (1 - x) * (1 - s * 0.6);
+    let start, end, amp;
+    if (kind === 'success') { start = b.r0; end = T.succ / 100; amp = 0.05; }
+    else if (kind === 'moves') { start = b.rm; end = T.moves; amp = b.rm * 0.06; }
+    else { start = b.rr; end = b.optReward - 12 * (T.moves - b.opt); amp = 6; }
+    let v = start + (end - start) * s + amp * wobble;
+    if (kind === 'success') v = Math.max(0, Math.min(1, v));
+    return v;
+  }
+  buildChart(kind, algos, id, p, title, showCursor) {
+    const b = this.boardData()[id];
+    const look = this.look();
+    const X0 = 36, XW = 356, Y0 = 16, Y1 = 160;
+    let min = 0, max, opt, optLabel, yMin, yMax;
+    if (kind === 'success') { max = 1; opt = 0.95; optLabel = '95% target'; yMin = '0%'; yMax = '100%'; }
+    else if (kind === 'moves') { max = Math.ceil(b.rm * 1.2); opt = b.opt; optLabel = 'BFS optimum (' + b.opt + ')'; yMin = '0'; yMax = String(max); }
+    else { max = 150; opt = b.optReward; optLabel = 'BFS optimum'; yMin = '0'; yMax = '150'; }
+    const yOf = (v) => Y1 - (Math.max(min, Math.min(max, v)) - min) / (max - min) * (Y1 - Y0);
+    const N = 60;
+    const series = algos.map((a) => {
+      const pts = [];
+      for (let k = 0; k <= N; k++) {
+        const x = k / N;
+        if (x > p + 0.0001) break;
+        pts.push((X0 + XW * x).toFixed(1) + ',' + yOf(this.curveVal(kind, a, id, x)).toFixed(1));
+      }
+      if (pts.length < 2) pts.push((X0 + 1).toFixed(1) + ',' + yOf(this.curveVal(kind, a, id, 0)).toFixed(1));
+      return { pts: pts.join(' '), color: look[a].color, dash: look[a].dash };
+    });
+    const optY = yOf(opt);
+    return { title: title, series: series, yMin: yMin, yMax: yMax, optY: optY, optTextY: optY - 4, optLabel: optLabel, cx: showCursor ? X0 + XW * p : -10 };
+  }
+
+  /* ---------- actions ---------- */
+  stopPlay() { if (this.playTimer) { clearTimeout(this.playTimer); this.playTimer = null; } }
+  clearAnim() { if (this.landTimer) { clearTimeout(this.landTimer); this.landTimer = null; } }
+  setTab(t) { this.stopPlay(); this.clearAnim(); this.setState({ tab: t, step: 0, playing: false, landed: false, busy: false }); }
+  setBoard(b) { this.stopPlay(); this.clearAnim(); this.setState({ board: b, step: 0, playing: false, focus: null, landed: false, busy: false }); }
+  setFocus(k) { this.setState({ focus: this.state.focus === k ? null : k }); }
+  setAlgo(a) { this.stopPlay(); this.clearAnim(); this.setState({ algo: a, step: 0, playing: false, landed: false, busy: false }); }
+  doReset() { this.stopPlay(); this.clearAnim(); this.setState({ step: 0, playing: false, landed: false, busy: false }); }
+  /* one roll: walk to the landing square; on a ladder/snake rest there, then ride it; returns ms until the pawn has arrived */
+  advance() {
+    const seq = this.sequence(this.state.tab, this.state.board);
+    if (this.state.busy || this.state.step >= seq.length) return 0;
+    const mv = seq[this.state.step];
+    if (mv.jump) {
+      this.setState({ step: this.state.step + 1, landed: true, busy: true });
+      this.clearAnim();
+      this.landTimer = setTimeout(() => { this.setState({ landed: false }); }, 2000);
+      const total = 2000 + 1300;
+      this.landTimer2 = setTimeout(() => { this.setState({ busy: false }); }, total);
+      return total;
+    }
+    this.setState({ step: this.state.step + 1, busy: true });
+    this.landTimer2 = setTimeout(() => { this.setState({ busy: false }); }, 1300);
+    return 1300;
+  }
+  doStep() { this.advance(); }
+  doPlay() {
+    if (this.state.playing) { this.stopPlay(); this.setState({ playing: false }); return; }
+    const seq0 = this.sequence(this.state.tab, this.state.board);
+    if (this.state.step >= seq0.length) { this.clearAnim(); this.setState({ step: 0, landed: false, busy: false }); }
+    this.setState({ playing: true });
+    const tick = () => {
+      const sq = this.sequence(this.state.tab, this.state.board);
+      if (this.state.step >= sq.length) { this.playTimer = null; this.setState({ playing: false }); return; }
+      const ms = this.advance();
+      this.playTimer = setTimeout(tick, (ms || 500) + 900);
+    };
+    this.playTimer = setTimeout(tick, this.state.busy ? 1500 : 300);
+  }
+  doTrain() {
+    if (this.trainTimer) return;
+    if (this.state.progress >= 1) this.setState({ progress: 0 });
+    this.setState({ training: true });
+    this.trainTimer = setInterval(() => {
+      const np = Math.min(1, this.state.progress + 0.02);
+      if (np >= 1) { clearInterval(this.trainTimer); this.trainTimer = null; this.setState({ progress: 1, training: false }); }
+      else this.setState({ progress: np });
+    }, 90);
+  }
+
+  /* ---------- styles ---------- */
+  chip(active) {
+    return active
+      ? 'text-align:left;background:#38BDF8;color:#0B1220;border:1px solid #38BDF8;border-radius:8px;padding:10px 14px;font-weight:600;font-size:14px;min-height:44px'
+      : 'text-align:left;background:#121B2E;color:#E6ECF5;border:1px solid #34456B;border-radius:8px;padding:10px 14px;font-weight:500;font-size:14px;min-height:44px';
+  }
+  tabStyle(active) {
+    return active
+      ? 'background:transparent;border:0;border-bottom:3px solid #38BDF8;color:#38BDF8;font-weight:700;font-size:14px;padding:12px 14px;min-height:44px'
+      : 'background:transparent;border:0;border-bottom:3px solid transparent;color:#A9B7CC;font-weight:500;font-size:14px;padding:12px 14px;min-height:44px';
+  }
+  primary(disabled) {
+    return 'background:#38BDF8;color:#0B1220;border:0;border-radius:8px;padding:10px 18px;font-weight:600;font-size:14px;min-height:44px;opacity:' + (disabled ? '0.45' : '1');
+  }
+  secondaryBtn(disabled) {
+    return 'background:#121B2E;color:#E6ECF5;border:1px solid #34456B;border-radius:8px;padding:10px 16px;font-weight:600;font-size:14px;min-height:44px;opacity:' + (disabled ? '0.45' : '1');
+  }
+
+  renderVals() {
+    const st = this.state, id = st.board, B = this.boardData()[id];
+    const names = this.names(), tab = st.tab, algo = st.algo;
+    const isDRL = algo === 'dqn' || algo === 'ppo' || algo === 'a2c';
+    const T = this.tableData()[id];
+
+    const boardChips = [1, 2, 3].map((i) => {
+      const bd = this.boardData()[i];
+      const ns = Object.keys(bd.snakes).length;
+      return { label: 'Board ' + i + ' · ' + bd.n + ' squares', style: this.chip(id === i), pick: () => this.setBoard(i) };
+    });
+    const mk = (a) => ({ label: names[a], style: this.chip(algo === a), pick: () => this.setAlgo(a) });
+    const tabularChips = ['qlearning', 'sarsa'].map(mk);
+    const drlChips = ['dqn', 'ppo', 'a2c'].map(mk);
+    const hyper = isDRL
+      ? [{ k: 'Policy', v: 'MlpPolicy 64×64' }, { k: 'Learning rate', v: algo === 'dqn' ? '0.001' : (algo === 'ppo' ? '0.0003' : '0.0007') }, { k: 'Timesteps', v: B.ts.toLocaleString('en-US') }, { k: 'Reward preset', v: 'initial' }, { k: 'Seed', v: '0' }]
+      : [{ k: 'Learning rate α', v: '0.10' }, { k: 'Discount γ', v: '0.99' }, { k: 'ε (start → end)', v: '1.0 → 0.05' }, { k: 'Episodes', v: B.ep.toLocaleString('en-US') }, { k: 'Reward preset', v: 'initial' }, { k: 'Seed', v: '0' }];
+
+    const tabDefs = [['board', 'Board'], ['before', 'Before training'], ['training', 'Training'], ['after', 'After training'], ['compare', 'Compare algorithms']];
+    const tabs = tabDefs.map((t) => ({ label: t[1], style: this.tabStyle(tab === t[0]), pick: () => this.setTab(t[0]) }));
+
+    const titles = { board: 'Board', before: 'Before training: random policy', training: 'Training', after: 'After training: learned policy', compare: 'Compare algorithms' };
+    const pageTitle = titles[tab];
+    const pageSub = 'Board ' + id + ' · ' + B.n + ' squares · ' + (tab === 'compare' ? 'all algorithms' : names[algo]);
+
+    /* board cells + playback */
+    const seq = this.sequence(tab, id);
+    const showBoardArea = tab === 'board' || tab === 'before' || tab === 'after';
+    const showPlay = tab === 'before' || tab === 'after';
+    const step = Math.min(st.step, seq.length);
+    const cur = step === 0 ? 1 : (st.landed ? seq[step - 1].land : seq[step - 1].to);
+    const COLS = B.cols;
+    const cells = [];
+    const rows = B.n / COLS;
+    for (let r = rows - 1; r >= 0; r--) {
+      for (let c = 0; c < COLS; c++) {
+        const n = r * COLS + (r % 2 === 0 ? c + 1 : COLS - c);
+        let bg = (r + c) % 2 === 0 ? '#17233D' : '#121C32', fg = '#E6ECF5', bd = '#26385C', badge = '';
+        if (n === 1) { badge = 'START'; }
+        if (n === B.n) { bg = '#E6ECF5'; fg = '#0B1220'; bd = '#E6ECF5'; badge = 'GOAL'; }
+        if (n === cur) { bg = '#2A3350'; bd = '#FFD166'; }
+        const style = 'width:100%;height:100%;box-sizing:border-box;min-width:0;overflow:hidden;border:1px solid ' + bd + ';border-radius:6px;padding:4px 5px;display:flex;flex-direction:column;justify-content:space-between;background:' + bg + ';color:' + fg + ';' + 'position:relative;' + (n === cur ? 'box-shadow:0 0 0 2px #FFD166, 0 0 14px rgba(255,209,102,0.45);' : '');
+        cells.push({ n: n, badge: badge, style: style, here: n === cur });
+      }
+    }
+    const pRow = Math.floor((cur - 1) / COLS), pK = (cur - 1) % COLS, pCol = (pRow % 2 === 0) ? pK : COLS - 1 - pK;
+    const pawnBox = 'position:absolute;z-index:10;pointer-events:none;display:flex;align-items:center;justify-content:center;width:' + (100 / COLS) + '%;height:' + (100 / rows) + '%;left:' + (pCol * 100 / COLS) + '%;top:' + ((rows - 1 - pRow) * 100 / rows) + '%;transition:left 1.2s ease-in-out, top 1.2s ease-in-out;';
+    const gridStyle = 'display:grid;grid-template-columns:repeat(' + COLS + ', minmax(0, 1fr));gap:0';
+
+    const nSn = Object.keys(B.snakes).length, nLa = Object.keys(B.ladders).length;
+    const facts = [
+      { k: 'Squares', v: String(B.n) },
+      { k: 'Snakes / ladders', v: nSn + ' / ' + nLa },
+      { k: 'Actions', v: 'Dice 1 to 6 (agent chooses)' },
+      { k: 'BFS optimum', v: B.opt + ' rolls' },
+      { k: 'Move limit per game', v: String(B.max) + ' steps' },
+      { k: 'Random policy wins', v: Math.round(B.r0 * 100) + '% of games' }
+    ];
+
+    const finished = step >= seq.length && !st.landed && !st.busy;
+    const rolling = !!st.busy;
+    const last = seq.length ? seq[seq.length - 1] : null;
+    let status, statusStyle;
+    if (finished && last && last.event === 'goal') {
+      status = 'Goal reached in ' + seq.length + ' moves (BFS optimum: ' + B.opt + ').';
+      statusStyle = 'font-size:13px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#103A3A;color:#99F6E4';
+    } else if (finished) {
+      status = 'Timed out after ' + B.max + ' moves. This counts as a failed game.';
+      statusStyle = 'font-size:13px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#40202A;color:#FDA4AF';
+    } else {
+      status = st.landed ? ('Landed on square ' + seq[step - 1].land + ': ' + (seq[step - 1].event === 'snake' ? 'a snake! Sliding down to ' : 'a ladder! Climbing to ') + seq[step - 1].to + '...') : st.busy ? 'Moving...' : step === 0 ? 'Press Step or Auto-play to roll the first move.' : 'Move ' + step + ' of this game shown.';
+      statusStyle = 'font-size:13px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#1A2540;color:#C9D4E5';
+    }
+    const lastShown = step > 0 ? seq[step - 1] : null;
+    const evNames = { normal: 'Normal', ladder: 'Ladder ↑', snake: 'Snake ↓', invalid: 'Invalid move', goal: 'Goal' };
+    const tiles = [
+      { label: 'Square', value: String(cur) },
+      { label: 'Dice', value: lastShown ? String(lastShown.dice) : '-' },
+      { label: 'Event', value: lastShown ? evNames[lastShown.event] : '-' },
+      { label: 'Reward', value: lastShown ? String(lastShown.reward) : '-' },
+      { label: 'Total reward', value: lastShown ? String(lastShown.cum) : '0' },
+      { label: 'Moves', value: String(step) }
+    ];
+    const evStyle = (e) => {
+      const m = { normal: ['#1A2540', '#C9D4E5'], ladder: ['#103A3A', '#99F6E4'], snake: ['#40202A', '#FDA4AF'], invalid: ['#3A2C0B', '#F5D58A'], goal: ['#173257', '#7DD3FC'] }[e];
+      return 'font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:' + m[0] + ';color:' + m[1];
+    };
+    const log = seq.slice(0, step).map((s, i) => ({ i: i + 1, dice: s.dice, from: s.from, to: s.to, ev: evNames[s.event], evStyle: evStyle(s.event), reward: (s.reward > 0 ? '+' : '') + s.reward })).reverse();
+
+    /* dice (real pips) */
+    const faces = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    const pipCells = (v, size) => Array.from({ length: 9 }, (_, i) => ({ style: 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:' + (faces[v].indexOf(i) >= 0 ? '#1B1F24' : 'transparent') }));
+    const evBorder = { normal: '#4B5E85', ladder: '#5EEAD4', snake: '#FDA4AF', invalid: '#FCD34D', goal: '#7DD3FC' };
+    const hasDice = !!lastShown;
+    const bigPips = hasDice ? pipCells(lastShown.dice, 18) : [];
+    const bigDiceStyle = hasDice ? 'width:96px;height:96px;box-sizing:border-box;border:4px solid ' + evBorder[lastShown.event] + ';border-radius:20px;background:#FFFFFF;padding:12px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));grid-template-rows:repeat(3, minmax(0, 1fr));place-items:center;box-shadow:0 8px 22px rgba(0,0,0,0.55);animation:' + (step % 2 ? 'rollA' : 'rollB') + ' 0.5s ease-out' : '';
+    const diceHist = seq.slice(Math.max(0, step - 10), step).map((x) => ({
+      pips: pipCells(x.dice, 6),
+      style: 'width:38px;height:38px;box-sizing:border-box;border:2px solid ' + evBorder[x.event] + ';border-radius:9px;background:#FFFFFF;padding:5px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));grid-template-rows:repeat(3, minmax(0, 1fr));place-items:center'
+    }));
+    const diceWho = tab === 'before' ? 'Random dice (untrained player)' : names[algo] + ' chooses the dice';
+    const diceHeadline = hasDice ? 'Rolled a ' + lastShown.dice : 'Ready to roll';
+    const diceLine = hasDice ? 'Square ' + lastShown.from + ' → ' + lastShown.to + ' · ' + evNames[lastShown.event] + ' · reward ' + (lastShown.reward > 0 ? '+' : '') + lastShown.reward : 'Press Step or Auto-play to take the first move.';
+
+    /* snakes and ladders drawn on the board (cell units) */
+    const rowsN = B.n / COLS;
+    const vb = '0 0 ' + COLS + ' ' + rowsN;
+    const sqPos = (n) => { const r = Math.floor((n - 1) / COLS), k = (n - 1) % COLS, c = (r % 2 === 0) ? k : COLS - 1 - k; return { x: c + 0.5, y: (rowsN - 1 - r) + 0.5 }; };
+    const f3 = (v) => v.toFixed(3);
+    const ladderCols = ['#5EEAD4', '#86EFAC', '#7DD3FC', '#A5B4FC', '#67E8F9', '#BEF264', '#93C5FD', '#6EE7B7'];
+    const snakeCols = ['#FB7185', '#FDBA74', '#F0ABFC', '#F9A8D4', '#FCA5A5', '#FCD34D', '#FDA4AF', '#E879F9'];
+    const focus = st.focus;
+    const items = [];
+    Object.keys(B.ladders).forEach((k, i) => items.push({ kind: 'ladder', key: 'L' + (i + 1), from: +k, to: B.ladders[k], color: ladderCols[i % ladderCols.length] }));
+    Object.keys(B.snakes).forEach((k, i) => items.push({ kind: 'snake', key: 'S' + (i + 1), from: +k, to: B.snakes[k], color: snakeCols[i % snakeCols.length] }));
+    const op = (key) => (focus === null || focus === key) ? 1 : 0.12;
+    const grow = (key) => focus === key ? 1.35 : 1;
+    const svgStyle = (key) => 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:' + op(key);
+    const ladderDraws = items.filter((m) => m.kind === 'ladder').map((m) => {
+      const a = sqPos(m.from), b = sqPos(m.to);
+      const dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy);
+      const px = -dy / L, py = dx / L, o = 0.14;
+      const rails = 'M' + f3(a.x + px * o) + ' ' + f3(a.y + py * o) + ' L' + f3(b.x + px * o) + ' ' + f3(b.y + py * o) + ' M' + f3(a.x - px * o) + ' ' + f3(a.y - py * o) + ' L' + f3(b.x - px * o) + ' ' + f3(b.y - py * o);
+      const nr = Math.max(2, Math.floor(L / 0.45));
+      let rungs = '';
+      for (let i = 0; i < nr; i++) { const t = (i + 0.5) / nr, cx = a.x + dx * t, cy = a.y + dy * t; rungs += 'M' + f3(cx + px * o) + ' ' + f3(cy + py * o) + ' L' + f3(cx - px * o) + ' ' + f3(cy - py * o) + ' '; }
+      return { vb: vb, svgStyle: svgStyle(m.key), rails: rails, rungs: rungs, color: m.color, sw: f3(0.07 * grow(m.key)), rsw: f3(0.045 * grow(m.key)), ax: f3(a.x), ay: f3(a.y), bx: f3(b.x), by: f3(b.y), label: m.key };
+    });
+    const snakeDraws = items.filter((m) => m.kind === 'snake').map((m) => {
+      const h = sqPos(m.from), t = sqPos(m.to);
+      const dx = t.x - h.x, dy = t.y - h.y, L = Math.sqrt(dx * dx + dy * dy);
+      const ux = dx / L, uy = dy / L, px = -uy, py = ux;
+      const periods = Math.max(1, Math.round(L / 1.3)), amp = 0.17, S = 44;
+      let body = '';
+      for (let i = 0; i <= S; i++) {
+        const sv = i / S, w = Math.sin(sv * periods * 2 * Math.PI) * amp;
+        body += (i === 0 ? 'M' : 'L') + f3(h.x + dx * sv + px * w) + ' ' + f3(h.y + dy * sv + py * w) + ' ';
+      }
+      const tb = [h.x - ux * 0.22, h.y - uy * 0.22], tip = [h.x - ux * 0.38, h.y - uy * 0.38];
+      const tongue = 'M' + f3(tb[0]) + ' ' + f3(tb[1]) + ' L' + f3(tip[0]) + ' ' + f3(tip[1]) + ' M' + f3(tip[0]) + ' ' + f3(tip[1]) + ' L' + f3(tip[0] - ux * 0.06 + px * 0.05) + ' ' + f3(tip[1] - uy * 0.06 + py * 0.05) + ' M' + f3(tip[0]) + ' ' + f3(tip[1]) + ' L' + f3(tip[0] - ux * 0.06 - px * 0.05) + ' ' + f3(tip[1] - uy * 0.06 - py * 0.05);
+      return { vb: vb, svgStyle: svgStyle(m.key), body: body, tongue: tongue, color: m.color, sw: f3(0.17 * grow(m.key)), hx: f3(h.x), hy: f3(h.y), tx: f3(t.x), ty: f3(t.y), label: m.key };
+    });
+    const connList = [{ text: 'Show all', dot: 'display:none', style: 'display:flex;align-items:center;gap:8px;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;min-height:40px;color:#E6ECF5;background:' + (focus === null ? '#22345A' : '#121C32') + ';border:1px solid ' + (focus === null ? '#7DD3FC' : '#2B3A5C'), pick: () => this.setFocus(null) }].concat(items.map((m) => ({
+      text: m.key + ' · ' + (m.kind === 'ladder' ? 'Ladder ' : 'Snake ') + m.from + ' → ' + m.to,
+      dot: 'display:inline-block;width:12px;height:12px;border-radius:' + (m.kind === 'ladder' ? '3px' : '50%') + ';background:' + m.color,
+      style: 'display:flex;align-items:center;gap:8px;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;min-height:40px;color:#E6ECF5;background:' + (focus === m.key ? '#22345A' : '#121C32') + ';border:1px solid ' + (focus === m.key ? m.color : '#2B3A5C'),
+      pick: () => this.setFocus(m.key)
+    })));
+
+    /* value / probability bars */
+    const learned = tab === 'after';
+    const decisionIdx = Math.min(step, seq.length - 1);
+    const chosen = seq.length ? seq[decisionIdx].dice : 1;
+    const qSq = seq.length ? seq[decisionIdx].from : 1;
+    const probType = algo === 'ppo' || algo === 'a2c';
+    const bars = [1, 2, 3, 4, 5, 6].map((d) => {
+      let v, text, w;
+      if (!learned) { v = 0; text = probType ? '0.17' : '0.00'; w = probType ? 17 : 0; }
+      else if (probType) { v = d === chosen ? 0.9 : 0.02; text = v.toFixed(2); w = v * 100; }
+      else { v = d === chosen ? 100 : 100 - 7 * Math.abs(d - chosen) - 2; text = v.toFixed(1); w = Math.max(4, (v - 60) / 40 * 100); }
+      const color = learned && d === chosen ? '#38BDF8' : '#4B5E85';
+      return { d: d, text: text, bar: 'height:100%;border-radius:6px;width:' + w + '%;background:' + color };
+    });
+    const qTitle = learned ? (probType ? 'Action probabilities' : (isDRL ? 'Q-values from the network' : 'Q-table row')) : 'Untrained agent (uniform / zero)';
+    const qSquare = 'for square ' + qSq;
+    const playTitle = tab === 'before' ? 'Random policy: dice picked at random' : 'Learned policy: ' + names[algo] + ' picks the dice';
+
+    /* training */
+    const p = st.progress;
+    const showTraining = tab === 'training';
+    const showCompare = tab === 'compare';
+    const showCharts = showTraining || showCompare;
+    const trainingNow = st.training;
+    const ep = Math.round(p * B.ep), ts = Math.round(p * B.ts);
+    const eps = Math.max(0.05, 1 - (p / 0.7) * 0.95);
+    let trainStatus;
+    if (!isDRL) trainStatus = 'Episode ' + ep.toLocaleString('en-US') + ' / ' + B.ep.toLocaleString('en-US') + ' · ε = ' + eps.toFixed(2);
+    else if (algo === 'dqn') trainStatus = 'Timestep ' + ts.toLocaleString('en-US') + ' / ' + B.ts.toLocaleString('en-US') + ' · exploration ε = ' + eps.toFixed(2);
+    else trainStatus = 'Timestep ' + ts.toLocaleString('en-US') + ' / ' + B.ts.toLocaleString('en-US');
+    const trainLabel = trainingNow ? 'Training…' : (p >= 1 ? 'Train again' : 'Train');
+    const trainStyle = this.primary(trainingNow);
+    const progressStyle = 'height:100%;border-radius:6px;background:#38BDF8;width:' + (p * 100) + '%';
+    const sNow = this.curveVal('success', algo, id, p), mNow = this.curveVal('moves', algo, id, p), rNow = this.curveVal('reward', algo, id, p);
+    const trainTiles = [
+      { label: 'Success rate', value: Math.round(sNow * 100) + '%' },
+      { label: 'Avg moves', value: mNow.toFixed(1) },
+      { label: 'Avg reward', value: rNow.toFixed(0) },
+      { label: 'BFS optimum', value: B.opt + ' rolls' }
+    ];
+
+    let charts = [];
+    if (showTraining) {
+      charts = [
+        this.buildChart('reward', [algo], id, p, 'Total reward vs training progress', true),
+        this.buildChart('moves', [algo], id, p, 'Average moves vs training progress', true),
+        this.buildChart('success', [algo], id, p, 'Success rate vs training progress', true)
+      ];
+    } else if (showCompare) {
+      const all = ['qlearning', 'sarsa', 'dqn', 'ppo', 'a2c'];
+      charts = [
+        this.buildChart('success', all, id, 1, 'Success rate: all algorithms', false),
+        this.buildChart('reward', all, id, 1, 'Total reward: all algorithms', false),
+        this.buildChart('moves', all, id, 1, 'Average moves: all algorithms', false)
+      ];
+    }
+    const look = this.look();
+    const legend = ['qlearning', 'sarsa', 'dqn', 'ppo', 'a2c'].map((a) => ({
+      label: names[a] + (a === 'qlearning' || a === 'sarsa' ? ' (tabular)' : ' (deep RL)'),
+      swatch: 'display:inline-block;width:26px;height:0;border-top:3px ' + (look[a].dash === '0' ? 'solid' : (look[a].dash.indexOf('2 3') === 0 ? 'dotted' : 'dashed')) + ' ' + look[a].color
+    }));
+    const tableRows = ['qlearning', 'sarsa', 'dqn', 'ppo', 'a2c'].map((a) => {
+      const r = T[a];
+      const isTab = a === 'qlearning' || a === 'sarsa';
+      const conv = r.conv === null ? 'not converged' : r.conv.toLocaleString('en-US') + (isTab ? ' episodes' : ' episodes');
+      return { name: names[a], succ: r.succ + '%', moves: r.moves.toFixed(1), gap: (r.moves - B.opt >= 0.05 ? '+' : '') + (r.moves - B.opt).toFixed(1), conv: conv, time: r.time };
+    });
+
+    return {
+      boardChips, tabularChips, drlChips, hyper, tabs, pageTitle, pageSub,
+      showBoardArea, showPlay, pawnBox, showInfo: tab === 'board', cells, facts, ladderDraws, snakeDraws, connList, gridStyle,
+      hasDice, noDice: !hasDice, bigPips, bigDiceStyle, diceHist, diceWho, diceHeadline, diceLine,
+      finished, stepOff: finished || rolling, status, statusStyle, tiles, log, bars, qTitle, qSquare, playTitle,
+      doStep: () => this.doStep(), doPlay: () => this.doPlay(), doReset: () => this.doReset(),
+      stepStyle: this.primary(finished || rolling), playStyle: this.secondaryBtn(finished),
+      playLabel: st.playing ? 'Pause' : 'Auto-play',
+      showTraining, trainingNow, trainLabel, trainStyle, progressStyle, trainStatus, trainTiles, doTrain: () => this.doTrain(),
+      showCharts, charts, showCompare, legend, tableRows
+    };
+  }
+}
+</script>
+</body>
+</html>
